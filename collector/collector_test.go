@@ -1,6 +1,8 @@
 package collector_test
 
 import (
+	"bytes"
+	"log/slog"
 	"net"
 	"strings"
 	"testing"
@@ -154,4 +156,31 @@ func TestCollectorErrorsHaveUniqueLabelSets(t *testing.T) {
 
 	_, err = registry.Gather()
 	assert.NoError(t, err, "errors must produce one unique series per (target, rbl), not collide on the rbl label")
+}
+
+// TestCollectorWarnsOnLargeCIDROnce: a large CIDR is expanded when the
+// collector is created, so the warning is logged once and not again on
+// each scrape.
+func TestCollectorWarnsOnLargeCIDROnce(t *testing.T) {
+	dnsMock := tests.CreateDNSMock(t)
+	defer dnsMock.Close()
+	util := tests.CreateDNSUtil(t, dnsMock.LocalAddr())
+
+	buf := &bytes.Buffer{}
+	logger := slog.New(slog.NewTextHandler(buf, &slog.HandlerOptions{Level: slog.LevelWarn}))
+
+	c := collector.NewRblCollector([]string{"zen.spamhaus.org"}, []string{"10.0.0.0/21"}, false, util, logger)
+
+	const warning = "CIDR expands to a large number of hosts"
+	assert.Equal(t, 1, strings.Count(buf.String(), warning), "must warn when the collector is created")
+
+	registry := prometheus.NewRegistry()
+	registry.MustRegister(c)
+
+	for range 2 {
+		_, err := registry.Gather()
+		require.NoError(t, err)
+	}
+
+	assert.Equal(t, 1, strings.Count(buf.String(), warning), "must not warn again on scrape")
 }
