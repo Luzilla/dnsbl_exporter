@@ -56,7 +56,7 @@ Not every resolver is compatible with most RBLs.
 The individual configured servers and their status are represented by a **gauge**:
 
 ```sh
-luzilla_rbls_ips_blacklisted{hostname="mail.gmx.net",ip="212.227.17.168",rbl="ix.dnsbl.manitu.net"} 0
+luzilla_rbls_ips_blacklisted{hostname="mail.gmx.net",ip="212.227.17.168",rbl="zen.spamhaus.org"} 0
 ```
 
 This represents the server's hostname and the DNSBL in question:
