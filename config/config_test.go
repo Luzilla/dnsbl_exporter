@@ -6,6 +6,7 @@ import (
 
 	"github.com/Luzilla/dnsbl_exporter/config"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"log/slog"
 )
 
@@ -75,7 +76,7 @@ func TestShippedRblsDoNotContainShutDownHosts(t *testing.T) {
 			}
 
 			cfg, err := c.LoadFile(file)
-			assert.NoError(t, err)
+			require.NoError(t, err)
 
 			rbls := c.GetRbls(cfg)
 			assert.NotEmpty(t, rbls)
