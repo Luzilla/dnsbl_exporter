@@ -74,7 +74,6 @@ config:
   resolver: ""
   # content of `rbls.ini`
   rbls:
-  - ix.dnsbl.manitu.net
   - server=zen.spamhaus.org
   # content of `targets.ini`
   targets:

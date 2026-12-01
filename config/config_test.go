@@ -62,3 +62,27 @@ func TestValidateConfig(t *testing.T) {
 	err = c.ValidateConfig(cfg, "blah")
 	assert.Error(t, err)
 }
+
+func TestShippedRblsDoNotContainShutDownHosts(t *testing.T) {
+	t.Parallel()
+
+	shutDown := []string{"ix.dnsbl.manitu.net"}
+
+	for _, file := range []string{"./../rbls.ini", "./../rbls-domain.ini"} {
+		t.Run(file, func(t *testing.T) {
+			c := &config.Config{
+				Logger: slog.New(slog.NewTextHandler(os.Stderr, nil)),
+			}
+
+			cfg, err := c.LoadFile(file)
+			assert.NoError(t, err)
+
+			rbls := c.GetRbls(cfg)
+			assert.NotEmpty(t, rbls)
+
+			for _, host := range shutDown {
+				assert.NotContains(t, rbls, host)
+			}
+		})
+	}
+}

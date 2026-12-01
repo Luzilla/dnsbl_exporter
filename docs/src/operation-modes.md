@@ -14,7 +14,7 @@ Each operation mode requires an `rbl.ini`, for example:
 
 ```ini
 [rbl]
-server=ix.dnsbl.manitu.net
+server=zen.spamhaus.org
 ```
 
 Prober mode provides additional features over classic:
