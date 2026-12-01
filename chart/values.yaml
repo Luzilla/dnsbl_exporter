@@ -74,7 +74,7 @@ config:
   resolver: ""
   # content of `rbls.ini`
   rbls:
-  - server=zen.spamhaus.org
+  - zen.spamhaus.org
   # content of `targets.ini`
   targets:
   - mail.messagingengine.com
