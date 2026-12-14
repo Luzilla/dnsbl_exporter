@@ -4,6 +4,8 @@ In order to use the `dnsbl-exporter`, you need a DNS resolver to query the RBLs 
 
 Using public resolvers such as Google, Cloudflare, OpenDNS, Quad9 etc. will likely not work as often a `NXDOMAIN` response is treated different by these providers.
 
+Some RBLs, such as Spamhaus, also refuse queries from public resolvers. The exporter reports these as errors, see [Refused queries](alerting.md#refused-queries).
+
 The recommendation is to setup a private resolver, such as [Unbound](https://github.com/NLnetLabs/unbound) without forwarding, which means you will use root NS.
 
 > [!IMPORTANT]

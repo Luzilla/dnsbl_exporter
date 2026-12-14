@@ -70,3 +70,16 @@ To collapse it to one alert per RBL, aggregate to a scalar:
   annotations:
     summary: RBL {{ $labels.rbl }} is returning errors
 ``` 
+
+### Refused queries
+
+An RBL may refuse a query and answer in `127.255.255.0/24`. The exporter
+reports this as an error (`luzilla_rbls_errors` is `1`), not as a listing.
+
+| Answer | Meaning (Spamhaus, abuseat) |
+|---|---|
+| `127.255.255.252` | typo in the RBL name |
+| `127.255.255.254` | query came via a public/open resolver |
+| `127.255.255.255` | too many queries |
+
+See the [Spamhaus return codes](https://www.spamhaus.org/resource-hub/dnsbl/using-our-public-mirrors-check-your-return-codes-now/) and [DNS](dns.md).

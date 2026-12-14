@@ -38,6 +38,10 @@ func CreateDNSMock(t *testing.T) *mockdns.Server {
 		"85.198.214.79.zen.spamhaus.org.": {
 			A: []string{"127.0.0.10"},
 		},
+		// query refused: open resolver
+		"50.145.99.193.sbl.spamhaus.org.": {
+			A: []string{"127.255.255.254"},
+		},
 		// rbl responses
 		"4.0.0.127.zen.spamhaus.org.": {
 			TXT: []string{"https://www.spamhaus.org/query/ip/127.0.0.4"},

@@ -113,6 +113,28 @@ func TestRblSuite(t *testing.T) {
 		assert.Contains(t, result.Text, "https://www.spamhaus.org/")
 	})
 
+	t.Run("run=refused", func(t *testing.T) {
+		dnsMock := tests.CreateDNSMock(t)
+		defer dnsMock.Close()
+
+		logger := tests.CreateTestLogger(t)
+		r := rbl.New(tests.CreateDNSUtil(t, dnsMock.LocalAddr()), logger)
+		c := make(chan rbl.Result)
+
+		target := rbl.Target{
+			Host: "193.99.145.50",
+			IP:   net.ParseIP("193.99.145.50"),
+		}
+		r.Update(target, "sbl.spamhaus.org", c)
+
+		result := <-c
+
+		// the RBL refused the query, the IP is not listed
+		assert.False(t, result.Listed)
+		assert.True(t, result.Error)
+		assert.ErrorContains(t, result.ErrorType, "127.255.255.254")
+	})
+
 	t.Run("run=domain", func(t *testing.T) {
 		dnsMock := tests.CreateDNSMock(t)
 		defer dnsMock.Close()

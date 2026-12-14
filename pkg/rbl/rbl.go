@@ -10,6 +10,9 @@ import (
 	"log/slog"
 )
 
+// answers in this range are errors (e.g. open resolver, rate limit), not listings
+var errorRange = net.IPNet{IP: net.IPv4(127, 255, 255, 0), Mask: net.CIDRMask(24, 32)}
+
 // RblResult extends godnsbl and adds RBL name
 type Result struct {
 	Target    Target
@@ -90,6 +93,13 @@ func (r *RBL) lookup(blocklist string, target Target, c chan<- Result, logger *s
 		logger.Error("error getting (first) reason", slog.String("answers", strings.Join(res, ", ")))
 		result.Error = true
 		result.ErrorType = fmt.Errorf("error getting the (first) reason: %s", strings.Join(res, ", "))
+		c <- result
+		return
+	}
+	if errorRange.Contains(reason) {
+		result.Listed = false
+		result.Error = true
+		result.ErrorType = fmt.Errorf("rbl refused the query: %s", reason)
 		c <- result
 		return
 	}
