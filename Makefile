@@ -49,7 +49,7 @@ build-unbound:
 		.docker/unbound/rootfs
 
 # Dalec package builds (requires goreleaser snapshot first)
-VERSION ?= $(shell git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || echo "0.0.0")
+VERSION ?= $(shell git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//; s/-/~/' || echo "0.0.0")
 # GoReleaser arch directory suffix: amd64_v1, arm64_v8.0
 ARCH_DIR     ?= amd64_v1
 BINARY_PATH  ?= dist/dnsbl_exporter_linux_$(ARCH_DIR)/dnsbl-exporter
