@@ -2,8 +2,8 @@ apiVersion: v2
 name: dnsbl-exporter
 description: A Helm chart to run dnsbl-exporter on Kubernetes
 type: application
-version: 0.5.0
-appVersion: "v0.12.0"
+version: 0.6.0-rc1
+appVersion: "v0.13.0-rc1"
 home: https://github.com/Luzilla/dnsbl_exporter
 sources:
   - https://github.com/Luzilla/dnsbl_exporter

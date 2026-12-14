@@ -42,6 +42,7 @@ archives:
 - files:
   - none*
 release:
+  prerelease: auto
   extra_files:
   - glob: ./dnsbl-exporter-*.tgz
 checksum:
