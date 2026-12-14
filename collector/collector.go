@@ -4,8 +4,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Luzilla/dnsbl_exporter/internal/ip"
 	"github.com/Luzilla/dnsbl_exporter/pkg/dns"
-	"github.com/Luzilla/dnsbl_exporter/pkg/ip"
 	"github.com/Luzilla/dnsbl_exporter/pkg/rbl"
 	"github.com/prometheus/client_golang/prometheus"
 	"log/slog"
@@ -74,7 +74,7 @@ func NewRblCollector(rbls []string, targets []string, domainBased bool, util *dn
 		),
 		rbls:        rbls,
 		util:        util,
-		targets:     targets,
+		targets:     ip.ExpandCIDRs(targets, logger),
 		domainBased: domainBased,
 		logger:      logger,
 	}
@@ -93,7 +93,7 @@ func (c *RblCollector) Describe(ch chan<- *prometheus.Desc) {
 // Collect ...
 func (c *RblCollector) Collect(ch chan<- prometheus.Metric) {
 	// these are our targets to check
-	hosts := ip.ExpandCIDRs(c.targets)
+	hosts := c.targets
 
 	ch <- prometheus.MustNewConstMetric(
 		c.configuredMetric,
