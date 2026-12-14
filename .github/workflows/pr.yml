@@ -140,7 +140,7 @@ jobs:
           name: dist
           path: dist/
       - id: dalec
-        uses: ./.github/actions/run-dalec
+        uses: $/.github/actions/run-dalec
         with:
           target: ${{ matrix.target }}
           version: ${{ needs.release_test.outputs.version }}
@@ -250,10 +250,12 @@ jobs:
     permissions:
       contents: read
     strategy:
+      fail-fast: false
       matrix:
         version:
+          - "15.1"
           - "15.0"
-          - "14.3"
+          - "14.5"
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
@@ -265,6 +267,13 @@ jobs:
         copyback: false
         sync: no
         run: uname -a
+    - name: set quarterly
+      if: startsWith(matrix.version, '14.')
+      shell: freebsd {0}
+      run: |
+        mkdir -p /usr/local/etc/pkg/repos
+        echo 'FreeBSD: { url: "pkg+https://pkg.FreeBSD.org/${ABI}/quarterly" }' \
+          > /usr/local/etc/pkg/repos/FreeBSD.conf
     - name: install build dependencies
       shell: freebsd {0}
       run: |
