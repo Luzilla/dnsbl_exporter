@@ -1,6 +1,6 @@
 module github.com/Luzilla/dnsbl_exporter
 
-go 1.26.0
+go 1.26.12
 
 require github.com/prometheus/client_golang v1.25.0
 
