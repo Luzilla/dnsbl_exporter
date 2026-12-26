@@ -9,6 +9,7 @@ import (
 
 	"github.com/Luzilla/dnsbl_exporter/collector"
 	"github.com/Luzilla/dnsbl_exporter/internal/tests"
+	"github.com/foxcpp/go-mockdns"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/stretchr/testify/assert"
@@ -183,4 +184,40 @@ func TestCollectorWarnsOnLargeCIDROnce(t *testing.T) {
 	}
 
 	assert.Equal(t, 1, strings.Count(buf.String(), warning), "must not warn again on scrape")
+}
+
+func TestCollectorDomainAnswers(t *testing.T) {
+	srv, err := mockdns.NewServer(map[string]mockdns.Zone{
+		"forward.test.dbl.test.": {A: []string{"127.0.0.2", "127.0.0.4"}},
+		"reverse.test.dbl.test.": {A: []string{"127.0.0.4", "127.0.0.2", "127.0.0.4"}},
+		"refused.test.dbl.test.": {A: []string{"127.0.0.2", "127.255.255.254"}},
+	}, true)
+	require.NoError(t, err)
+	defer srv.Close()
+
+	targets := []string{"forward.test", "reverse.test", "refused.test"}
+	c := collector.NewRblCollector([]string{"dbl.test"}, targets, true,
+		tests.CreateDNSUtil(t, srv.LocalAddr()), tests.CreateTestLogger(t))
+
+	const expected = `
+		# HELP luzilla_rbls_errors Whether an error occurred while testing this target against the RBL (1) or not (0)
+		# TYPE luzilla_rbls_errors gauge
+		luzilla_rbls_errors{hostname="forward.test",ip="127.0.0.2",rbl="dbl.test"} 0
+		luzilla_rbls_errors{hostname="forward.test",ip="127.0.0.4",rbl="dbl.test"} 0
+		luzilla_rbls_errors{hostname="reverse.test",ip="127.0.0.2",rbl="dbl.test"} 0
+		luzilla_rbls_errors{hostname="reverse.test",ip="127.0.0.4",rbl="dbl.test"} 0
+		luzilla_rbls_errors{hostname="refused.test",ip="",rbl="dbl.test"} 1
+		# HELP luzilla_rbls_ips_blacklisted Blacklisted IPs
+		# TYPE luzilla_rbls_ips_blacklisted gauge
+		luzilla_rbls_ips_blacklisted{hostname="forward.test",ip="127.0.0.2",rbl="dbl.test"} 1
+		luzilla_rbls_ips_blacklisted{hostname="forward.test",ip="127.0.0.4",rbl="dbl.test"} 1
+		luzilla_rbls_ips_blacklisted{hostname="reverse.test",ip="127.0.0.2",rbl="dbl.test"} 1
+		luzilla_rbls_ips_blacklisted{hostname="reverse.test",ip="127.0.0.4",rbl="dbl.test"} 1
+		luzilla_rbls_ips_blacklisted{hostname="refused.test",ip="",rbl="dbl.test"} 0
+		# HELP luzilla_rbls_listed The number of listings in RBLs (this is bad)
+		# TYPE luzilla_rbls_listed gauge
+		luzilla_rbls_listed{rbl="dbl.test"} 2
+	`
+	require.NoError(t, testutil.CollectAndCompare(c, strings.NewReader(expected),
+		collector.BuildFQName("errors"), collector.BuildFQName("ips_blacklisted"), collector.BuildFQName("listed")))
 }

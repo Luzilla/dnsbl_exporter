@@ -3,6 +3,7 @@ package rbl
 import (
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 
 	"github.com/Luzilla/dnsbl_exporter/pkg/dns"
@@ -16,6 +17,7 @@ var errorRange = net.IPNet{IP: net.IPv4(127, 255, 255, 0), Mask: net.CIDRMask(24
 // RblResult extends godnsbl and adds RBL name
 type Result struct {
 	Target    Target
+	DomainIPs []string // Distinct answer codes for a listed domain.
 	Listed    bool
 	Text      string
 	Error     bool
@@ -84,28 +86,41 @@ func (r *RBL) lookup(blocklist string, target Target, c chan<- Result, logger *s
 		return
 	}
 
+	if domainBased {
+		// DNS answers are unordered and may repeat. Each code needs a unique label set.
+		slices.Sort(res)
+		res = slices.Compact(res)
+	} else {
+		// IP-based checks use the first reason for the TXT lookup.
+		res = res[:1]
+	}
+
+	var reason net.IP
+	for i, answer := range res {
+		ip := net.ParseIP(answer)
+		if ip == nil {
+			result.Error = true
+			result.ErrorType = fmt.Errorf("invalid RBL answer: %s", answer)
+			c <- result
+			return
+		}
+		if errorRange.Contains(ip) {
+			result.Error = true
+			result.ErrorType = fmt.Errorf("rbl refused the query: %s", ip)
+			c <- result
+			return
+		}
+		if i == 0 {
+			reason = ip
+		}
+	}
+
 	logger.Debug("target is listed")
-
 	result.Listed = true
-
-	reason := net.ParseIP(res[0])
-	if reason == nil {
-		logger.Error("error getting (first) reason", slog.String("answers", strings.Join(res, ", ")))
-		result.Error = true
-		result.ErrorType = fmt.Errorf("error getting the (first) reason: %s", strings.Join(res, ", "))
-		c <- result
-		return
-	}
-	if errorRange.Contains(reason) {
-		result.Listed = false
-		result.Error = true
-		result.ErrorType = fmt.Errorf("rbl refused the query: %s", reason)
-		c <- result
-		return
-	}
 	if domainBased {
 		// @see https://datatracker.ietf.org/doc/html/rfc5782
 		result.Target.IP = reason
+		result.DomainIPs = res
 	}
 
 	// fetch (potential) reason

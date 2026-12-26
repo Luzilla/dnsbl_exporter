@@ -158,30 +158,26 @@ func (c *RblCollector) Collect(ch chan<- prometheus.Metric) {
 			}
 
 			c.logger.Debug("listed?", slog.Int("v", metricValue), slog.String("rbl", check.Rbl), slog.String("reason", check.Text))
-			ip := ""
-			if len(check.Target.IP) > 0 {
-				ip = check.Target.IP.String()
-			}
-			labelValues := []string{check.Rbl, ip, check.Target.Host}
-
 			errorValue := 0.0
 			if check.Error {
 				c.logger.Error(check.ErrorType.Error(), slog.String("text", check.Text))
 				errorValue = 1
 			}
-			ch <- prometheus.MustNewConstMetric(
-				c.errorsMetrics,
-				prometheus.GaugeValue,
-				errorValue,
-				labelValues...,
-			)
 
-			ch <- prometheus.MustNewConstMetric(
-				c.blacklistedMetric,
-				prometheus.GaugeValue,
-				float64(metricValue),
-				labelValues...,
-			)
+			// Count the target once, but expose both gauges for each distinct domain code.
+			ips := check.DomainIPs
+			if len(ips) == 0 {
+				ip := ""
+				if len(check.Target.IP) > 0 {
+					ip = check.Target.IP.String()
+				}
+				ips = []string{ip}
+			}
+			for _, ip := range ips {
+				labelValues := []string{check.Rbl, ip, check.Target.Host}
+				ch <- prometheus.MustNewConstMetric(c.errorsMetrics, prometheus.GaugeValue, errorValue, labelValues...)
+				ch <- prometheus.MustNewConstMetric(c.blacklistedMetric, prometheus.GaugeValue, float64(metricValue), labelValues...)
+			}
 		}
 	}
 
